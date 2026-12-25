@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>크로미움으로 유튜브 열기</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100vh; padding: 1.25rem;
+    background: #10151b; color: #e9eef2;
+    font-family: "Noto Sans KR", "Malgun Gothic", sans-serif; line-height: 1.4;
+    display: grid; grid-template-columns: 3fr 2fr; grid-gap: 1.25rem;
+  }
+  button {
+    font: inherit; color: inherit; cursor: pointer; width: 100%;
+    border: 1px solid #51606d; border-radius: .5rem; background: #2a3540;
+  }
+  button:active { background: #3a4855; }
+  button:focus-visible { outline: 3px solid #f2b84b; outline-offset: 2px; }
+  .main { background: #f2b84b; border-color: #f2b84b; color: #1a1406; font-size: 2.2rem; font-weight: 700; min-height: 12rem; padding: 1rem; }
+  .main:active { background: #d9a03a; }
+  .main:focus-visible { outline-color: #e9eef2; }
+  .side { display: flex; flex-direction: column; }
+  h2 { font-size: 1.05rem; }
+  .side button { min-height: 4rem; margin-top: .75rem; padding: .5rem 1rem; font-size: 1.1rem; }
+  .status { margin-top: 1rem; padding: .8rem 1rem; border-radius: .5rem; background: #1b232b; flex: 1; font-size: 1.05rem; }
+  .status.no { color: #ff9d8a; }
+  .status.ok { color: #7fd6a4; }
+  .note { margin-top: .9rem; color: #a3b0bb; font-size: .95rem; }
+  @media (min-width: 1600px) and (min-height: 660px) { html { font-size: 20px; } }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+  <button class="main" data-name="크로미움" data-pkg="org.chromium.chrome">크로미움으로<br>유튜브 열기</button>
+
+  <section class="side">
+    <h2>안 열리면 차례로 눌러 보세요</h2>
+    <button data-name="크롬 이름" data-pkg="com.android.chrome">다른 이름(크롬)으로 열기</button>
+    <button data-name="브라우저 선택" data-pkg="">브라우저 고르기</button>
+    <p class="status" id="status" role="status">버튼을 누르면 결과가 여기에 나옵니다</p>
+    <p class="note">센터 화면에서는 주차 중에만 사용하세요.</p>
+  </section>
+
+<script>
+(function () {
+  var box = document.getElementById('status'), timer, name = '';
+  function say(t, c) { box.textContent = t; box.className = 'status' + (c ? ' ' + c : ''); }
+
+  // 안드로이드의 intent 주소: 지정한 앱에서 유튜브를 열고, 앱이 없으면 이 페이지로 돌아옴
+  function link(pkg) {
+    var back = location.href.split('#')[0] + '#none';
+    return 'intent://www.youtube.com/#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;' +
+      (pkg ? 'package=' + pkg + ';' : '') + 'S.browser_fallback_url=' + encodeURIComponent(back) + ';end';
+  }
+
+  function press() {
+    name = this.getAttribute('data-name');
+    if (!/Android/i.test(navigator.userAgent)) { say('차량(안드로이드)에서만 동작합니다. PC에서는 모양만 확인할 수 있습니다.'); return; }
+    if (location.hash) history.replaceState(null, '', location.href.split('#')[0]);
+    say(name + ': 여는 중');
+    clearTimeout(timer);
+    timer = setTimeout(function () { say(name + ': 반응 없음. 다음 버튼을 눌러 보세요.', 'no'); }, 3000);
+    location.href = link(this.getAttribute('data-pkg'));
+  }
+  var all = document.querySelectorAll('button');
+  for (var i = 0; i < all.length; i++) all[i].addEventListener('click', press);
+
+  function none() {
+    if (location.hash !== '#none') return;
+    clearTimeout(timer);
+    say((name ? name + ': ' : '') + '앱을 찾지 못함. 다음 버튼을 눌러 보세요.', 'no');
+  }
+  window.addEventListener('hashchange', none); none();
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && name) { clearTimeout(timer); say(name + ': 다른 화면으로 넘어갔습니다', 'ok'); }
+  });
+})();
+</script>
+</body>
+</html>
